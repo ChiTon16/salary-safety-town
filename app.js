@@ -1440,23 +1440,28 @@
   function fitTown() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const s = Math.min((vw - 50) / 1450, (vh - 110) / 860, 1.05);
-    ui.targetScale = Math.max(0.55, s);
+    const hudEl = document.getElementById('hud-top');
+    const topPad = hudEl ? hudEl.getBoundingClientRect().bottom + 10 : 80;
+    const availH = Math.max(240, vh - topPad - 58);
+    const s = Math.min((vw - 24) / 1450, availH / 840, 1.05);
+    ui.targetScale = Math.max(0.32, s);
     ui.targetCamX = (vw - 1600 * ui.targetScale) / 2;
-    ui.targetCamY = (vh - 1000 * ui.targetScale) / 2 + 12;
+    ui.targetCamY = topPad + (availH - 1000 * ui.targetScale) / 2;
   }
 
   function focusCameraOn(wx, wy, zoom = 1.08) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    ui.targetScale = zoom;
-    ui.targetCamX = vw * 0.42 - wx * zoom;
-    ui.targetCamY = vh * 0.52 - wy * zoom;
+    const isMobile = vw <= 680;
+    const targetZ = isMobile ? Math.min(Math.max(ui.targetScale, 0.72), 1.15) : zoom;
+    ui.targetScale = targetZ;
+    ui.targetCamX = (isMobile ? vw * 0.5 : vw * 0.42) - wx * targetZ;
+    ui.targetCamY = (isMobile ? vh * 0.36 : vh * 0.52) - wy * targetZ;
   }
 
   function zoomBy(factor, px = window.innerWidth / 2, py = window.innerHeight / 2) {
     const oldS = ui.targetScale;
-    const newS = Math.min(2.0, Math.max(0.5, oldS * factor));
+    const newS = Math.min(2.2, Math.max(0.3, oldS * factor));
     const wx = (px - ui.targetCamX) / oldS;
     const wy = (py - ui.targetCamY) / oldS;
     ui.targetScale = newS;
@@ -1517,6 +1522,66 @@
       evt.preventDefault();
       zoomBy(evt.deltaY < 0 ? 1.12 : 0.89, evt.clientX, evt.clientY);
     }, { passive: false });
+
+    // Mobile Touch Pan (1 finger) & Pinch-to-Zoom (2 fingers)
+    let touchMode = null;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    viewport.addEventListener('touchstart', (evt) => {
+      if (evt.touches.length === 1) {
+        touchMode = 'pan';
+        ui.isDragging = true;
+        ui.dragStartX = evt.touches[0].clientX;
+        ui.dragStartY = evt.touches[0].clientY;
+        ui.dragOriginCamX = ui.targetCamX;
+        ui.dragOriginCamY = ui.targetCamY;
+      } else if (evt.touches.length === 2) {
+        touchMode = 'pinch';
+        ui.isDragging = true;
+        const dx = evt.touches[0].clientX - evt.touches[1].clientX;
+        const dy = evt.touches[0].clientY - evt.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy) || 1;
+        pinchStartScale = ui.targetScale;
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (evt) => {
+      if (touchMode === 'pan' && evt.touches.length === 1) {
+        evt.preventDefault();
+        ui.targetCamX = ui.dragOriginCamX + (evt.touches[0].clientX - ui.dragStartX);
+        ui.targetCamY = ui.dragOriginCamY + (evt.touches[0].clientY - ui.dragStartY);
+      } else if (touchMode === 'pinch' && evt.touches.length === 2) {
+        evt.preventDefault();
+        const dx = evt.touches[0].clientX - evt.touches[1].clientX;
+        const dy = evt.touches[0].clientY - evt.touches[1].clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const midX = (evt.touches[0].clientX + evt.touches[1].clientX) / 2;
+        const midY = (evt.touches[0].clientY + evt.touches[1].clientY) / 2;
+        const nextScale = Math.min(2.2, Math.max(0.3, pinchStartScale * (dist / pinchStartDist)));
+        const factor = nextScale / ui.targetScale;
+        zoomBy(factor, midX, midY);
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', () => {
+      touchMode = null;
+      ui.isDragging = false;
+    }, { passive: true });
+
+    // Mobile collapsible Safety Shield widget
+    const safetyWidget = document.getElementById('safety-meter-widget');
+    if (safetyWidget) {
+      if (window.innerWidth <= 680) safetyWidget.classList.add('mobile-collapsed');
+      const bar = safetyWidget.querySelector('.widget-titlebar');
+      if (bar) {
+        bar.addEventListener('click', () => {
+          if (window.innerWidth <= 680) {
+            safetyWidget.classList.toggle('mobile-collapsed');
+          }
+        });
+      }
+    }
 
     viewport.addEventListener('click', (evt) => {
       if (evt.target === viewport || evt.target.id === 'town-svg' || evt.target.closest('#layer-terrain')) {

@@ -217,6 +217,7 @@ html, body {
   inset: 0;
   cursor: grab;
   overflow: hidden;
+  touch-action: none;
 }
 #world-viewport.dragging { cursor: grabbing; }
 
@@ -1196,4 +1197,181 @@ html, body {
   border-radius: 11px;
   background: linear-gradient(180deg, #EDF5FC 0%, #E0EEF9 100%);
   border: 1.5px solid #B2CBE0;
+}
+
+/* =========================================================
+   MOBILE & TABLET RESPONSIVE LAYOUT
+   ========================================================= */
+@media (hover: none) {
+  #hover-bubble {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1120px) {
+  #hud-top {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 7px;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .hud-stats {
+    order: 2;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .hud-stats::-webkit-scrollbar {
+    display: none;
+  }
+  .hud-stats > * {
+    flex-shrink: 0;
+  }
+
+  .hud-actions {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .hud-actions::-webkit-scrollbar {
+    display: none;
+  }
+  .hud-actions > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .brand-title {
+    font-size: 14px;
+  }
+  .brand-emblem svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .clock-pill {
+    min-width: 82px;
+    padding: 3px 8px;
+  }
+  .clock-time {
+    font-size: 11.5px;
+  }
+  .clock-date {
+    font-size: 9px;
+  }
+
+  .stat-pill {
+    padding: 3px 9px;
+  }
+  .stat-pill strong {
+    font-size: 11.5px;
+  }
+
+  .gloss-btn {
+    padding: 6px 11px;
+    font-size: 11.5px;
+  }
+
+  /* Compact collapsible Safety Shield on mobile so it doesn't cover the town */
+  #safety-meter-widget {
+    left: 10px;
+    bottom: 12px;
+    width: auto;
+    max-width: calc(100vw - 178px);
+  }
+  #safety-meter-widget .widget-titlebar {
+    cursor: pointer;
+    gap: 8px;
+  }
+  #safety-meter-widget.mobile-collapsed .safety-meter-body {
+    display: none;
+  }
+
+  /* Compact Camera Orbs */
+  #camera-controls {
+    right: 10px;
+    bottom: 12px;
+    gap: 5px;
+    padding: 4px;
+  }
+  .ctrl-orb {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  /* Inspector becomes a clean Bottom Sheet on mobile */
+  #inspector-panel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 70vh;
+    border-radius: 18px;
+  }
+  #inspector-panel.closed {
+    transform: translateY(110%);
+  }
+
+  /* Modals stack cleanly on narrow phones */
+  .modal-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+  .modal-window,
+  .modal-wide {
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: 16px;
+  }
+  .modal-content {
+    padding: 12px;
+    max-height: 74vh;
+  }
+  .form-row-2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .report-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .report-row {
+    grid-template-columns: 1.2fr 1fr 78px;
+    font-size: 11px;
+  }
+  .report-row > :nth-child(3) {
+    display: none;
+  }
+  .alloc-row {
+    grid-template-columns: 1.1fr 1fr 86px;
+    font-size: 11px;
+    gap: 5px;
+  }
+  .jars-grid {
+    grid-template-columns: 1fr;
+  }
+  .summary-verdict {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .modal-footer-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
