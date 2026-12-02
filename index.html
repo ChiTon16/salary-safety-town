@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salary Safety Town (2006) — Quản lý Chi tiêu &amp; Tiết kiệm</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- Top 2006 Glossy HUD Header -->
+    <header id="hud-top">
+      <div class="brand-cluster">
+        <div class="brand-emblem" title="Salary Safety Town 2006">
+          <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+            <defs>
+              <linearGradient id="orbGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFE66D"/>
+                <stop offset="55%" stop-color="#FDB813"/>
+                <stop offset="100%" stop-color="#CC8400"/>
+              </linearGradient>
+              <linearGradient id="orbGloss" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.88)"/>
+                <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+              </linearGradient>
+            </defs>
+            <circle cx="18" cy="18" r="16" fill="url(#orbGold)" stroke="#9C6500" stroke-width="1.5"/>
+            <ellipse cx="18" cy="10" rx="11" ry="6" fill="url(#orbGloss)"/>
+            <path d="M18 9 L25 12.5 V18.5 C25 23 21.8 26.2 18 27.5 C14.2 26.2 11 23 11 18.5 V12.5 Z" fill="#1E293B"/>
+            <path d="M15 18.5 L17.3 20.8 L21.5 15.8" fill="none" stroke="#FFE66D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">SALARY <span>SAFETY TOWN</span></div>
+          <div class="brand-sub">Quản lý chi tiêu &amp; tiết kiệm theo lương • 2006 Edition</div>
+        </div>
+      </div>
+
+      <!-- Month Picker + Live Financial Summary Strip -->
+      <div class="hud-stats">
+        <div class="month-picker-wrap">
+          <button id="btn-prev-month" class="mini-arrow" title="Tháng trước">◀</button>
+          <span id="current-month-label">Tháng 12/2026</span>
+          <button id="btn-next-month" class="mini-arrow" title="Tháng sau">▶</button>
+        </div>
+
+        <div class="stat-pill" id="stat-salary-pill" title="Click để thiết lập mức lương &amp; mục tiêu tiết kiệm">
+          <span class="stat-label">Lương tháng</span>
+          <strong id="hud-salary">20.000.000 ₫</strong>
+        </div>
+
+        <div class="stat-pill">
+          <span class="stat-label">Đã chi</span>
+          <strong id="hud-spent" class="text-orange">0 ₫</strong>
+        </div>
+
+        <div class="stat-pill stat-pill-gold">
+          <span class="stat-label">Dự kiến tiết kiệm</span>
+          <strong id="hud-savings" class="text-green">0 ₫</strong>
+        </div>
+      </div>
+
+      <!-- Top Action Buttons -->
+      <div class="hud-actions">
+        <button id="btn-add-expense" class="gloss-btn gloss-btn-gold">+ Ghi chi tiêu</button>
+        <button id="btn-salary-setup" class="gloss-btn">⚙ Lương &amp; Mục tiêu</button>
+        <button id="btn-report" class="gloss-btn">📊 Báo cáo</button>
+        <button id="btn-cloud-sync" class="gloss-btn" title="Đồng bộ dữ liệu lên Supabase Cloud">☁ Cloud</button>
+        <button id="btn-sound" class="gloss-btn" title="Bật/Tắt âm thanh Flash 2006">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Isometric Town Viewport -->
+    <main id="world-viewport">
+      <div id="sky-backdrop">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+      </div>
+
+      <div id="world-transform">
+        <svg id="town-svg" viewBox="0 0 1600 1000" width="1600" height="1000" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="meadowGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#BCE794"/>
+              <stop offset="50%" stop-color="#A0D674"/>
+              <stop offset="100%" stop-color="#87C45C"/>
+            </linearGradient>
+            <linearGradient id="waterGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7FD3F7"/>
+              <stop offset="100%" stop-color="#45ACE0"/>
+            </linearGradient>
+            <linearGradient id="goldFlowGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#FFE055"/>
+              <stop offset="50%" stop-color="#FDB813"/>
+              <stop offset="100%" stop-color="#FF9500"/>
+            </linearGradient>
+            <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#223D1B" flood-opacity="0.24"/>
+            </filter>
+            <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#FDB813" flood-opacity="0.88"/>
+            </filter>
+            <filter id="redGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#E84C3D" flood-opacity="0.85"/>
+            </filter>
+            <pattern id="isoGrid" width="80" height="46.188" patternUnits="userSpaceOnUse">
+              <path d="M40 0 L80 23.094 L40 46.188 L0 23.094 Z" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+            </pattern>
+          </defs>
+
+          <g id="layer-terrain"></g>
+          <g id="layer-roads"></g>
+          <g id="layer-flow-highlights"></g>
+          <g id="layer-props-back"></g>
+          <g id="layer-vehicles"></g>
+          <g id="layer-buildings"></g>
+          <g id="layer-props-front"></g>
+        </svg>
+      </div>
+
+      <!-- Classic 2006 Flash Hover Tooltip -->
+      <div id="hover-bubble" class="hidden" role="tooltip">
+        <div class="bubble-header">
+          <span class="bubble-code" id="bubble-code">NHÀ Ở</span>
+          <span class="bubble-status" id="bubble-status">An toàn</span>
+        </div>
+        <div class="bubble-title" id="bubble-title">Nhà ở &amp; Hóa đơn</div>
+        <div class="bubble-numbers" id="bubble-numbers">0 ₫ / 6.000.000 ₫</div>
+        <div class="bubble-bar-track"><div class="bubble-bar-fill" id="bubble-bar-fill"></div></div>
+        <div class="bubble-cta">👆 Click để xem &amp; ghi chi tiêu</div>
+      </div>
+    </main>
+
+    <!-- Bottom-Left: Financial Safety Shield & Daily Safe Spend Widget -->
+    <section id="safety-meter-widget" aria-label="Chỉ số an toàn tài chính">
+      <div class="widget-titlebar">
+        <span>🛡 SAFETY SHIELD SCORE</span>
+        <span id="safety-score-badge">92/100</span>
+      </div>
+      <div class="safety-meter-body">
+        <div class="meter-row">
+          <span>Mục tiêu tiết kiệm</span>
+          <strong id="meter-target-pct">25% (5.000.000 ₫)</strong>
+        </div>
+        <div class="gloss-progress-track">
+          <div id="meter-savings-bar" class="gloss-progress-fill" style="width: 100%"></div>
+        </div>
+        <div class="daily-safe-box">
+          <div class="daily-safe-label">Hạn mức chi an toàn / ngày còn lại:</div>
+          <div class="daily-safe-val" id="daily-safe-spend">450.000 ₫ / ngày</div>
+        </div>
+        <div id="safety-advisor-msg" class="advisor-msg">
+          ✅ Tuyệt vời! Thị trấn đang đi đúng tiến độ tiết kiệm.
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom-Right: Camera Controls -->
+    <div id="camera-controls">
+      <button id="btn-zoom-in" class="ctrl-orb" title="Phóng to">＋</button>
+      <button id="btn-zoom-out" class="ctrl-orb" title="Thu nhỏ">－</button>
+      <button id="btn-reset-view" class="ctrl-orb" title="Căn giữa thị trấn">⌂</button>
+      <button id="btn-toggle-traffic" class="ctrl-orb active" title="Bật/Tắt xe chở tiền">🚚</button>
+    </div>
+
+    <!-- Right Sliding 2006 Glossy Building Inspector -->
+    <aside id="inspector-panel" class="closed" aria-label="Chi tiết khu vực chi tiêu">
+      <div class="inspector-header" id="ins-header-bg">
+        <div class="inspector-badge-row">
+          <span id="ins-badge" class="ins-code-badge">THIẾT YẾU</span>
+          <span id="ins-status-pill" class="ins-mod-pill">An toàn</span>
+          <button id="btn-close-inspector" class="ins-close-btn" title="Đóng">✕</button>
+        </div>
+        <h2 id="ins-title">Nhà ở &amp; Hóa đơn</h2>
+        <p id="ins-subtitle">Tiền nhà, điện nước, internet hàng tháng</p>
+      </div>
+
+      <div class="inspector-summary-bar" id="ins-summary-bar">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="inspector-body" id="ins-body">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="inspector-footer" id="ins-footer">
+        <button id="btn-ins-add" class="gloss-btn gloss-btn-gold" style="flex:1">+ Ghi giao dịch vào mục này</button>
+      </div>
+    </aside>
+
+    <!-- Modal 1: Quick Add Expense / Savings Transfer -->
+    <div id="modal-expense" class="modal-backdrop hidden">
+      <div class="modal-window">
+        <div class="modal-titlebar">
+          <span>💸 Ghi giao dịch mới</span>
+          <button class="modal-close" data-close="modal-expense">✕</button>
+        </div>
+        <form id="form-expense" class="modal-content">
+          <div class="form-group">
+            <label for="exp-category">Tòa nhà / Hạng mục</label>
+            <select id="exp-category" required></select>
+          </div>
+          <div class="form-group">
+            <label for="exp-amount">Số tiền (VNĐ)</label>
+            <input type="number" id="exp-amount" min="1" step="1" placeholder="Ví dụ: 150000" required />
+            <div id="exp-amount-preview" style="font-size:11.5px;font-weight:700;color:#1F5280;margin-top:4px;min-height:16px;"></div>
+            <div class="quick-amounts">
+              <button type="button" class="qa-chip" data-amt="50000">+50k</button>
+              <button type="button" class="qa-chip" data-amt="100000">+100k</button>
+              <button type="button" class="qa-chip" data-amt="200000">+200k</button>
+              <button type="button" class="qa-chip" data-amt="500000">+500k</button>
+              <button type="button" class="qa-chip" data-amt="1000000">+1tr</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="exp-note">Ghi chú</label>
+            <input type="text" id="exp-note" placeholder="Ví dụ: Ăn trưa, Tiền điện, Gửi tiết kiệm..." required />
+          </div>
+          <div class="form-group">
+            <label for="exp-date">Ngày giao dịch</label>
+            <input type="date" id="exp-date" required />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="gloss-btn" data-close="modal-expense">Huỷ</button>
+            <button type="submit" class="gloss-btn gloss-btn-gold">✔ Lưu giao dịch</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 2: Salary & Savings Goal Setup -->
+    <div id="modal-salary" class="modal-backdrop hidden">
+      <div class="modal-window modal-wide">
+        <div class="modal-titlebar">
+          <span>🏦 Thiết lập Lương &amp; Kế hoạch Tiết kiệm</span>
+          <button class="modal-close" data-close="modal-salary">✕</button>
+        </div>
+        <form id="form-salary" class="modal-content">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="inp-salary">Mức lương hàng tháng (VNĐ)</label>
+              <input type="number" id="inp-salary" min="0" step="1" placeholder="Ví dụ: 7400000" required />
+              <div id="salary-preview" style="font-size:11.5px;font-weight:700;color:#1F5280;margin-top:4px;min-height:16px;"></div>
+            </div>
+            <div class="form-group">
+              <label for="inp-save-pct">Mục tiêu tiết kiệm (% lương)</label>
+              <input type="number" id="inp-save-pct" min="0" max="100" step="1" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Chọn nhanh chiến lược phân bổ theo lương:</label>
+            <div class="preset-row">
+              <button type="button" class="gloss-btn gloss-btn-sm preset-btn" data-preset="balanced">⚖ 50/30/20 (Cân bằng)</button>
+              <button type="button" class="gloss-btn gloss-btn-sm preset-btn" data-preset="saver">🛡 50/20/30 (Tiết kiệm cao)</button>
+              <button type="button" class="gloss-btn gloss-btn-sm preset-btn" data-preset="fire">🚀 40/15/45 (Tích lũy mạnh)</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Ngân sách từng tòa nhà (tự động tính theo % lương, có thể chỉnh tay):</label>
+            <div id="budget-alloc-list" class="budget-alloc-list"></div>
+            <div id="budget-alloc-summary" class="alloc-summary"></div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="gloss-btn" data-close="modal-salary">Đóng</button>
+            <button type="submit" class="gloss-btn gloss-btn-gold">💾 Áp dụng cho tháng này</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 3: Monthly Financial Report & Export/Import -->
+    <div id="modal-report" class="modal-backdrop hidden">
+      <div class="modal-window modal-wide">
+        <div class="modal-titlebar">
+          <span>📊 Báo cáo Tài chính Thị trấn</span>
+          <button class="modal-close" data-close="modal-report">✕</button>
+        </div>
+        <div class="modal-content" id="report-content">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="modal-footer-bar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-export-json" class="gloss-btn gloss-btn-sm">⭳ Xuất JSON</button>
+            <label class="gloss-btn gloss-btn-sm" style="cursor:pointer;">
+              ⭱ Nhập JSON
+              <input type="file" id="inp-import-json" accept=".json" style="display:none;" />
+            </label>
+            <button id="btn-reset-demo" class="gloss-btn gloss-btn-sm">⟲ Nạp dữ liệu mẫu</button>
+          </div>
+          <button class="gloss-btn gloss-btn-sm gloss-btn-gold" data-close="modal-report">Đóng</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal 4: Supabase Cloud Sync & Auth -->
+    <div id="modal-cloud" class="modal-backdrop hidden">
+      <div class="modal-window modal-wide">
+        <div class="modal-titlebar">
+          <span>☁ Đồng bộ Supabase Cloud (Nhiều thiết bị)</span>
+          <button class="modal-close" data-close="modal-cloud">✕</button>
+        </div>
+        <div class="modal-content">
+          <div id="cloud-msg-box" class="cloud-msg hidden"></div>
+
+          <!-- Logged-in status panel -->
+          <div id="cloud-loggedin-section" class="cloud-card hidden">
+            <div class="cloud-user-row">
+              <div>
+                <div class="cloud-badge-ok">● Đang kết nối Cloud</div>
+                <strong id="cloud-user-email">user@example.com</strong>
+                <div id="cloud-last-sync" class="cloud-sub">Tự động đồng bộ mỗi khi ghi chi tiêu</div>
+              </div>
+              <button id="btn-sb-signout" class="gloss-btn gloss-btn-sm">Đăng xuất</button>
+            </div>
+            <div class="cloud-sync-actions">
+              <button id="btn-sb-pull" class="gloss-btn gloss-btn-sm">⬇ Tải từ Cloud về máy này</button>
+              <button id="btn-sb-push" class="gloss-btn gloss-btn-sm gloss-btn-gold">⬆ Đẩy máy này lên Cloud</button>
+            </div>
+          </div>
+
+          <!-- Auth & Config Form -->
+          <div id="cloud-auth-section">
+            <div id="cloud-config-fields" class="form-row-2">
+              <div class="form-group">
+                <label for="sb-url">Supabase Project URL</label>
+                <input type="url" id="sb-url" placeholder="https://xxxxx.supabase.co" />
+              </div>
+              <div class="form-group">
+                <label for="sb-key">Supabase Anon / Publishable Key</label>
+                <input type="password" id="sb-key" placeholder="sb_publishable_... hoặc eyJhbGci..." />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="sb-email">Email đăng nhập</label>
+                <input type="email" id="sb-email" placeholder="ban@email.com" />
+              </div>
+              <div class="form-group">
+                <label for="sb-password">Mật khẩu (tối thiểu 6 ký tự)</label>
+                <input type="password" id="sb-password" placeholder="••••••••" />
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:14px;">
+              <button type="button" id="btn-sb-signin" class="gloss-btn gloss-btn-gold" style="flex:1">🔑 Đăng nhập &amp; Đồng bộ</button>
+              <button type="button" id="btn-sb-signup" class="gloss-btn" style="flex:1">✨ Tạo tài khoản mới</button>
+            </div>
+          </div>
+
+          <!-- Quick SQL Setup Accordion (ẩn tự động khi đã set sẵn trong supabase-config.js) -->
+          <details id="cloud-setup-guide" class="cloud-setup-guide">
+            <summary>📘 Hướng dẫn tạo Supabase miễn phí (chỉ làm 1 lần, 2 phút)</summary>
+            <ol class="cloud-steps">
+              <li>Vào <strong>supabase.com</strong> → tạo 1 Project miễn phí.</li>
+              <li>Vào <strong>SQL Editor</strong> → dán đoạn SQL bên dưới và bấm <strong>Run</strong>:</li>
+            </ol>
+            <div class="sql-box-wrap">
+              <button type="button" id="btn-copy-sql" class="gloss-btn gloss-btn-sm sql-copy-btn">📋 Copy SQL</button>
+              <pre id="sb-sql-snippet" class="sql-pre">create table if not exists public.salary_town_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '{"months":{}}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.salary_town_data to authenticated;
+alter table public.salary_town_data enable row level security;
+create policy "Users can view own town data" on public.salary_town_data for select to authenticated using (auth.uid() = user_id);
+create policy "Users can insert own town data" on public.salary_town_data for insert to authenticated with check (auth.uid() = user_id);
+create policy "Users can update own town data" on public.salary_town_data for update to authenticated using (auth.uid() = user_id);</pre>
+            </div>
+            <ol class="cloud-steps" start="3">
+              <li>Vào <strong>Project Settings → API</strong> để copy <strong>Project URL</strong> và <strong>anon public key</strong> dán vào ô trên (hoặc dán sẵn vào file <code>supabase-config.js</code>).</li>
+            </ol>
+          </details>
+        </div>
+        <div class="modal-footer-bar">
+          <span style="font-size:11px;color:#4A6885;">🔒 Dữ liệu được bảo vệ bằng Row Level Security (chỉ tài khoản bạn xem được).</span>
+          <button class="gloss-btn gloss-btn-sm" data-close="modal-cloud">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="cloud.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
