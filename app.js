@@ -184,6 +184,8 @@
   // App UI State
   const ui = {
     monthKey: getCurrentMonthKey(),
+    lastRealMonthKey: getCurrentMonthKey(),
+    summaryMonthKey: null,
     selectedId: null,
     soundOn: true,
     trafficOn: true,
@@ -200,22 +202,32 @@
     dragOriginCamY: 0
   };
 
-  function getMonthData(mk = ui.monthKey) {
+  function getMonthData(mk = ui.monthKey, createIfMissing = false) {
     if (!store.months[mk]) {
-      // Clone budget settings from latest existing month, start with empty transactions
+      const startTrack = store.startTrackingMonth || getCurrentMonthKey();
       const existingKeys = Object.keys(store.months).sort();
-      if (existingKeys.length) {
+      let salary = 0;
+      let saveTargetPct = 25;
+      let budgets = {};
+
+      // Chỉ kế thừa mức lương nếu tháng >= tháng bắt đầu tiết kiệm
+      if (mk >= startTrack && existingKeys.length) {
         const prev = store.months[existingKeys[existingKeys.length - 1]];
-        store.months[mk] = {
-          salary: prev.salary,
-          saveTargetPct: prev.saveTargetPct,
-          budgets: { ...prev.budgets },
-          transactions: []
-        };
+        salary = prev.salary;
+        saveTargetPct = prev.saveTargetPct;
+        budgets = { ...prev.budgets };
       } else {
-        store.months[mk] = createSampleMonth(mk);
+        BUDGET_CATEGORIES.forEach((c) => {
+          budgets[c.id] = 0;
+        });
       }
-      saveStore();
+
+      const fresh = { salary, saveTargetPct, budgets, transactions: [] };
+      if (createIfMissing) {
+        store.months[mk] = fresh;
+        saveStore();
+      }
+      return fresh;
     }
     return store.months[mk];
   }
@@ -223,8 +235,8 @@
   // =========================================================
   // FINANCIAL CALCULATIONS
   // =========================================================
-  function computeMetrics() {
-    const data = getMonthData();
+  function computeMetrics(mk = ui.monthKey) {
+    const data = getMonthData(mk);
     const spentByCat = {};
     BUDGET_CATEGORIES.forEach((c) => (spentByCat[c.id] = 0));
     data.transactions.forEach((tx) => {
@@ -244,7 +256,7 @@
     const remainingSpendable = spendableBudget - totalExpenses;
 
     // Remaining days in selected month
-    const [yy, mm] = ui.monthKey.split('-').map(Number);
+    const [yy, mm] = mk.split('-').map(Number);
     const daysInMonth = new Date(yy, mm, 0).getDate();
     const now = new Date();
     let remainingDays = daysInMonth;
@@ -729,11 +741,455 @@
       adv.style.color = '#92400E';
     }
 
+    const btnJars = document.getElementById('btn-jars');
+    if (btnJars) {
+      ensureJarsStore();
+      const cum = computeCumulativeSavings();
+      btnJars.textContent = `🏺 Hũ (${store.jars.length}) • ${fmtShort(cum.netCumulative)}`;
+    }
+
     renderBuildings();
+    updateSummaryButtonVisibility();
     if (ui.selectedId) {
       renderInspector(ui.selectedId);
       highlightRoad(ui.selectedId);
     }
+  }
+
+  // =========================================================
+  // SAVINGS JARS (HŨ TIẾT KIỆM THEO ĐỢT & ĐẬP HŨ)
+  // =========================================================
+  function addMonthsToKey(mk, delta) {
+    const [y, m] = mk.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function ensureJarsStore() {
+    if (!store.startTrackingMonth) {
+      store.startTrackingMonth = getCurrentMonthKey();
+    }
+    // Dọn các tháng trống bị tự sinh ra trước mốc bắt đầu khi bấm lùi tháng
+    if (store.months) {
+      let cleaned = false;
+      Object.keys(store.months).forEach((mk) => {
+        const md = store.months[mk];
+        if (mk < store.startTrackingMonth && (!md.transactions || md.transactions.length === 0)) {
+          delete store.months[mk];
+          cleaned = true;
+        }
+      });
+      if (cleaned) saveStore();
+    }
+    if (!Array.isArray(store.jars)) {
+      const start = store.startTrackingMonth;
+      const end = addMonthsToKey(start, 4);
+      store.jars = [
+        {
+          id: 'jar_default',
+          name: 'Hũ Tiết Kiệm Đợt 1',
+          startMonth: start,
+          endMonth: end,
+          targetAmount: 20000000,
+          createdAt: new Date().toISOString()
+        }
+      ];
+    }
+    if (!Array.isArray(store.brokenJars)) {
+      store.brokenJars = [];
+    }
+  }
+
+  function getCountableMonthSavings(mk) {
+    const startTrack = store.startTrackingMonth || getCurrentMonthKey();
+    if (mk < startTrack) return 0;
+    const md = store.months && store.months[mk];
+    if (!md) return 0;
+    // Chỉ tính tiết kiệm cho tháng có dữ liệu thật (có giao dịch hoặc là tháng hiện tại đã thiết lập lương)
+    const hasTx = Array.isArray(md.transactions) && md.transactions.length > 0;
+    if (!hasTx && mk !== getCurrentMonthKey()) return 0;
+    return computeMetrics(mk).projectedSavings;
+  }
+
+  function computeCumulativeSavings() {
+    ensureJarsStore();
+    let grossTotal = 0;
+    const months = store.months || {};
+    Object.keys(months).forEach((mk) => {
+      grossTotal += getCountableMonthSavings(mk);
+    });
+    const totalBroken = store.brokenJars.reduce((acc, j) => acc + (Number(j.amountBroken) || 0), 0);
+    return {
+      grossTotal,
+      totalBroken,
+      netCumulative: grossTotal - totalBroken
+    };
+  }
+
+  function computeJarStats(jar) {
+    const startTrack = store.startTrackingMonth || getCurrentMonthKey();
+    const months = store.months || {};
+    const matched = Object.keys(months)
+      .filter((mk) => mk >= jar.startMonth && mk <= jar.endMonth && mk >= startTrack)
+      .sort();
+
+    let totalSaved = 0;
+    const details = [];
+    matched.forEach((mk) => {
+      const md = months[mk];
+      const hasTx = Array.isArray(md.transactions) && md.transactions.length > 0;
+      if (!hasTx && mk !== getCurrentMonthKey()) return;
+      const amount = computeMetrics(mk).projectedSavings;
+      totalSaved += amount;
+      details.push({ mk, amount });
+    });
+
+    const target = Number(jar.targetAmount) || 0;
+    let fillPct = 10;
+    if (target > 0) {
+      fillPct = Math.max(6, Math.min(100, Math.round((Math.max(0, totalSaved) / target) * 100)));
+    } else if (totalSaved > 0) {
+      fillPct = 68;
+    }
+
+    return { totalSaved, matchedCount: matched.length, details, fillPct };
+  }
+
+  function renderJarSvg(fillPct) {
+    const maxFillH = 44;
+    const fillH = Math.round((Math.max(0, Math.min(100, fillPct)) / 100) * maxFillH);
+    const fillY = 66 - fillH;
+    return `
+      <svg viewBox="0 0 60 76" width="54" height="68" aria-hidden="true">
+        <defs>
+          <linearGradient id="jarGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFE66D"/>
+            <stop offset="55%" stop-color="#FDB813"/>
+            <stop offset="100%" stop-color="#CC8400"/>
+          </linearGradient>
+        </defs>
+        <!-- Lid -->
+        <rect x="16" y="4" width="28" height="9" rx="3" fill="#D98A00" stroke="#7A4C00" stroke-width="1.5"/>
+        <rect x="20" y="13" width="20" height="5" fill="#FDE68A" stroke="#7A4C00" stroke-width="1.2"/>
+        <!-- Glass Body -->
+        <rect x="10" y="18" width="40" height="52" rx="12" fill="rgba(255,255,255,0.85)" stroke="#7EA4C4" stroke-width="2"/>
+        <!-- Golden Savings Fill -->
+        ${fillH > 0 ? `<rect x="13" y="${fillY}" width="34" height="${fillH}" rx="8" fill="url(#jarGold)"/>` : ''}
+        <!-- Glossy Specular Highlight -->
+        <rect x="15" y="23" width="6" height="36" rx="3" fill="rgba(255,255,255,0.55)"/>
+        <text x="30" y="49" text-anchor="middle" font-size="11" font-weight="900" fill="#2B1D00">${fillPct}%</text>
+      </svg>
+    `;
+  }
+
+  function renderJarsModal() {
+    ensureJarsStore();
+    const trackInp = document.getElementById('inp-tracking-start');
+    if (trackInp) trackInp.value = store.startTrackingMonth;
+    const cum = computeCumulativeSavings();
+
+    document.getElementById('jars-total-strip').innerHTML = `
+      <div class="report-card">
+        <small>Tổng tiết kiệm các tháng</small>
+        <strong>${fmtVND(cum.grossTotal)}</strong>
+      </div>
+      <div class="report-card">
+        <small>Đã đập hũ sử dụng</small>
+        <strong class="text-red">-${fmtVND(cum.totalBroken)}</strong>
+      </div>
+      <div class="report-card" style="background:linear-gradient(180deg,#FFFDF0,#FFF3C4);border-color:#E0A82E;">
+        <small>Tổng tiết kiệm còn lại</small>
+        <strong class="${cum.netCumulative >= 0 ? 'text-green' : 'text-red'}">${fmtVND(cum.netCumulative)}</strong>
+      </div>
+    `;
+
+    const listEl = document.getElementById('jars-list');
+    if (store.jars.length === 0) {
+      listEl.innerHTML = '<div style="grid-column:1/-1;color:#64748B;font-size:12.5px;padding:8px 0;">Hiện chưa có hũ nào. Hãy tạo một hũ mới bên dưới theo khoảng tháng bạn muốn tích lũy!</div>';
+    } else {
+      listEl.innerHTML = store.jars.map((jar) => {
+        const st = computeJarStats(jar);
+        const monthSummaryText = st.details.length
+          ? st.details.map((d) => `T${formatMonthLabel(d.mk)}: ${d.amount >= 0 ? '+' : ''}${fmtShort(d.amount)}`).join(' • ')
+          : 'Chưa có dữ liệu trong khoảng tháng này';
+
+        return `
+          <div class="jar-card">
+            <div class="jar-svg-wrap">${renderJarSvg(st.fillPct)}</div>
+            <div class="jar-info">
+              <div class="jar-title">${escapeHtml(jar.name)}</div>
+              <div class="jar-range">📅 T${formatMonthLabel(jar.startMonth)} → T${formatMonthLabel(jar.endMonth)}</div>
+              <div class="jar-amount">${fmtVND(st.totalSaved)} (${fmtShort(st.totalSaved)})</div>
+              <div class="jar-sub">
+                ${jar.targetAmount ? `Mục tiêu: ${fmtShort(jar.targetAmount)} • ` : ''}${monthSummaryText}
+              </div>
+              <button type="button" class="btn-smash-jar" data-smash="${jar.id}">🔨 Đập hũ (Dùng hết)</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-smash]').forEach((btn) => {
+        btn.addEventListener('click', () => smashJar(btn.dataset.smash));
+      });
+    }
+
+    // Broken jars history
+    const brokenSum = document.getElementById('broken-jars-summary');
+    const brokenList = document.getElementById('broken-jars-list');
+    brokenSum.textContent = `🔨 Lịch sử các hũ đã đập (${store.brokenJars.length})`;
+    if (store.brokenJars.length === 0) {
+      brokenList.innerHTML = '<div style="color:#64748B;font-size:11.5px;">Chưa có hũ nào bị đập.</div>';
+    } else {
+      brokenList.innerHTML = `
+        <div style="display:flex;justify-content:flex-end;margin-bottom:7px;">
+          <button type="button" id="btn-clear-broken-jars" class="gloss-btn gloss-btn-sm">🧹 Xóa toàn bộ lịch sử đập hũ</button>
+        </div>
+        ${store.brokenJars.slice().reverse().map((bj, revIdx) => {
+          const origIdx = store.brokenJars.length - 1 - revIdx;
+          return `
+            <div class="tx-item">
+              <div>
+                <div class="tx-note">🔨 ${escapeHtml(bj.name)} (T${formatMonthLabel(bj.startMonth)} → T${formatMonthLabel(bj.endMonth)})</div>
+                <div class="tx-date">Đập lúc: ${new Date(bj.brokenAt).toLocaleString('vi-VN')}</div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amt text-red">-${fmtVND(bj.amountBroken)}</span>
+                <button type="button" class="tx-del" data-del-broken="${origIdx}" title="Xóa khỏi lịch sử &amp; hoàn lại số tiền vào tổng tiết kiệm">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      brokenList.querySelectorAll('[data-del-broken]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.delBroken);
+          if (idx >= 0 && idx < store.brokenJars.length) {
+            store.brokenJars.splice(idx, 1);
+            saveStore();
+            playSfx('close');
+            refreshAllUI();
+            renderJarsModal();
+          }
+        });
+      });
+
+      const clearAllBtn = document.getElementById('btn-clear-broken-jars');
+      if (clearAllBtn) {
+        clearAllBtn.addEventListener('click', () => {
+          if (!confirm('Xóa toàn bộ lịch sử đập hũ và hoàn lại số tiền đã trừ vào tổng tiết kiệm?')) return;
+          store.brokenJars = [];
+          saveStore();
+          playSfx('close');
+          refreshAllUI();
+          renderJarsModal();
+        });
+      }
+    }
+  }
+
+  function smashJar(jarId) {
+    ensureJarsStore();
+    const jar = store.jars.find((j) => j.id === jarId);
+    if (!jar) return;
+    const st = computeJarStats(jar);
+    const amountToDeduct = Math.max(0, st.totalSaved);
+
+    const ok = confirm(
+      `Bạn chắc chắn muốn ĐẬP HŨ "${jar.name}" (T${formatMonthLabel(jar.startMonth)} → T${formatMonthLabel(jar.endMonth)})?\n\n` +
+      `• Hũ này sẽ biến mất.\n` +
+      `• Tổng tiền tiết kiệm tích lũy sẽ bị trừ đi ${fmtVND(amountToDeduct)} (${fmtShort(amountToDeduct)}).`
+    );
+    if (!ok) return;
+
+    store.jars = store.jars.filter((j) => j.id !== jarId);
+    store.brokenJars.push({
+      id: jar.id,
+      name: jar.name,
+      startMonth: jar.startMonth,
+      endMonth: jar.endMonth,
+      amountBroken: amountToDeduct,
+      brokenAt: new Date().toISOString()
+    });
+    saveStore();
+    playSfx('close');
+    refreshAllUI();
+    renderJarsModal();
+  }
+
+  function openJarsModal() {
+    ensureJarsStore();
+    const startInp = document.getElementById('jar-start');
+    const endInp = document.getElementById('jar-end');
+    if (startInp && !startInp.value) startInp.value = ui.monthKey;
+    if (endInp && !endInp.value) endInp.value = addMonthsToKey(ui.monthKey, 4);
+    renderJarsModal();
+    openModal('modal-jars');
+  }
+
+  // =========================================================
+  // REALTIME CLOCK & MONTH-END ROLLOVER SUMMARY
+  // =========================================================
+  function getPrevMonthKey(mk) {
+    const [y, m] = mk.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function formatMonthLabel(mk) {
+    const [y, m] = mk.split('-');
+    return `${Number(m)}/${y}`;
+  }
+
+  function updateSummaryButtonVisibility() {
+    const btn = document.getElementById('btn-month-summary');
+    if (!btn) return;
+    const realMonth = getCurrentMonthKey();
+    const ackMap = store.summarizedMonths || {};
+
+    // Case 1: User is viewing a past month -> show summary button for that month
+    if (ui.monthKey < realMonth) {
+      ui.summaryMonthKey = ui.monthKey;
+      btn.textContent = `🏆 Tổng kết T${formatMonthLabel(ui.monthKey)}`;
+      btn.classList.remove('hidden');
+      return;
+    }
+
+    // Case 2: Month rolled over -> previous month exists in store and hasn't been acknowledged yet
+    const prevKey = getPrevMonthKey(realMonth);
+    const prevData = store.months && store.months[prevKey];
+    if (prevData && !ackMap[prevKey]) {
+      ui.summaryMonthKey = prevKey;
+      btn.textContent = `🏆 Tổng kết T${formatMonthLabel(prevKey)}`;
+      btn.classList.remove('hidden');
+      return;
+    }
+
+    ui.summaryMonthKey = null;
+    btn.classList.add('hidden');
+  }
+
+  function openMonthSummaryModal(mk = ui.summaryMonthKey || ui.monthKey) {
+    const m = computeMetrics(mk);
+    const net = m.projectedSavings; // salary - totalExpenses
+    const isDeficit = net < 0;
+    const hitGoal = net >= m.targetSavings;
+    const rate = m.data.salary > 0 ? Math.round((net / m.data.salary) * 100) : 0;
+
+    document.getElementById('summary-modal-title').textContent = `🏆 Tổng kết Tháng ${formatMonthLabel(mk)}`;
+
+    let verdictClass = 'summary-verdict-win';
+    let verdictTitle = '🎉 Xuất sắc! Đạt mục tiêu tiết kiệm';
+    let verdictDesc = `Bạn đã tiết kiệm được ${fmtVND(net)} (${rate}% lương), vượt mục tiêu ${fmtVND(net - m.targetSavings)}.`;
+
+    if (isDeficit) {
+      verdictClass = 'summary-verdict-loss';
+      verdictTitle = '🚨 Báo động! Tháng này bị âm tiền';
+      verdictDesc = `Tổng chi tiêu vượt lương ${fmtVND(Math.abs(net))}. Hãy rà soát các hạng mục chi lớn bên dưới để điều chỉnh tháng tới.`;
+    } else if (!hitGoal) {
+      verdictClass = 'summary-verdict-warn';
+      verdictTitle = '👍 Có dư nhưng chưa đạt mục tiêu';
+      verdictDesc = `Bạn giữ lại được ${fmtVND(net)} (${rate}% lương), còn thiếu ${fmtVND(m.targetSavings - net)} so với mục tiêu ${m.data.saveTargetPct}%.`;
+    }
+
+    const sortedCats = BUDGET_CATEGORIES
+      .filter((c) => !c.isSavings)
+      .map((c) => ({
+        name: c.name,
+        spent: m.spentByCat[c.id] || 0,
+        cap: m.data.budgets[c.id] || 0
+      }))
+      .sort((a, b) => b.spent - a.spent);
+
+    const content = document.getElementById('summary-content');
+    content.innerHTML = `
+      <div class="summary-verdict ${verdictClass}">
+        <div>
+          <h3>${verdictTitle}</h3>
+          <p>${verdictDesc}</p>
+        </div>
+        <div class="summary-big-num">${net >= 0 ? '+' : '-'}${fmtShort(Math.abs(net))}</div>
+      </div>
+
+      <div class="report-grid">
+        <div class="report-card"><small>Lương tháng</small><strong>${fmtVND(m.data.salary)}</strong></div>
+        <div class="report-card"><small>Tổng đã chi</small><strong class="text-orange">${fmtVND(m.totalExpenses)}</strong></div>
+        <div class="report-card">
+          <small>${isDeficit ? 'Số tiền bị âm' : 'Tiết kiệm ròng'}</small>
+          <strong class="${isDeficit ? 'text-red' : 'text-green'}">${isDeficit ? '-' : '+'}${fmtVND(Math.abs(net))}</strong>
+        </div>
+      </div>
+
+      <div class="tx-list-title">📌 Chi tiêu theo từng khu vực (cao nhất trước)</div>
+      ${sortedCats.map((c) => {
+        const over = c.spent > c.cap;
+        const diff = c.cap - c.spent;
+        return `
+          <div class="report-row">
+            <strong>${c.name}</strong>
+            <span class="${over ? 'text-red' : ''}">${fmtVND(c.spent)}</span>
+            <span>Hạn mức: ${fmtShort(c.cap)}</span>
+            <strong class="${over ? 'text-red' : 'text-green'}" style="text-align:right">
+              ${over ? 'Vượt ' + fmtShort(Math.abs(diff)) : 'Dư ' + fmtShort(diff)}
+            </strong>
+          </div>
+        `;
+      }).join('')}
+
+      <div class="ins-card" style="margin-top:12px;">
+        <strong>🛡 Đã chuyển vào Két Tiết Kiệm:</strong> ${fmtVND(m.savedDeposited)} / Mục tiêu ${fmtVND(m.targetSavings)}
+      </div>
+    `;
+
+    const ackBtn = document.getElementById('btn-summary-ack');
+    const noteEl = document.getElementById('summary-footer-note');
+    const isAck = Boolean(store.summarizedMonths && store.summarizedMonths[mk]);
+    noteEl.textContent = isAck ? `✔ Tháng ${formatMonthLabel(mk)} đã được tổng kết.` : `Bấm "Đã xem tổng kết" để chốt tháng ${formatMonthLabel(mk)}.`;
+
+    ackBtn.onclick = () => {
+      if (!store.summarizedMonths) store.summarizedMonths = {};
+      store.summarizedMonths[mk] = new Date().toISOString();
+      saveStore();
+      playSfx('coin');
+      closeModal('modal-summary');
+      const realMonth = getCurrentMonthKey();
+      if (ui.monthKey !== realMonth) {
+        ui.monthKey = realMonth;
+      }
+      refreshAllUI();
+    };
+
+    openModal('modal-summary');
+  }
+
+  function startRealtimeClock() {
+    const timeEl = document.getElementById('clock-time');
+    const dateEl = document.getElementById('clock-date');
+    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+    function tick() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mo = String(now.getMonth() + 1).padStart(2, '0');
+      const yy = now.getFullYear();
+
+      if (timeEl) timeEl.textContent = `${hh}:${mm}:${ss}`;
+      if (dateEl) dateEl.textContent = `${dayNames[now.getDay()]}, ${dd}/${mo}/${yy}`;
+
+      // Detect live month rollover at 00:00:00 on the 1st of a new month
+      const curReal = `${yy}-${mo}`;
+      if (curReal !== ui.lastRealMonthKey) {
+        ui.lastRealMonthKey = curReal;
+        updateSummaryButtonVisibility();
+      }
+    }
+
+    tick();
+    setInterval(tick, 1000);
   }
 
   // =========================================================
@@ -1075,6 +1531,8 @@
     document.getElementById('btn-add-expense').addEventListener('click', () => { playSfx('click'); openExpenseModal(ui.selectedId || 'food'); });
     document.getElementById('btn-salary-setup').addEventListener('click', () => { playSfx('click'); openSalaryModal(); });
     document.getElementById('btn-report').addEventListener('click', () => { playSfx('click'); openReportModal(); });
+    document.getElementById('btn-jars').addEventListener('click', () => { playSfx('click'); openJarsModal(); });
+    document.getElementById('btn-month-summary').addEventListener('click', () => { playSfx('click'); openMonthSummaryModal(); });
     document.getElementById('btn-cloud-sync').addEventListener('click', () => { playSfx('click'); openModal('modal-cloud'); });
     document.getElementById('btn-close-inspector').addEventListener('click', closeInspector);
 
@@ -1129,7 +1587,7 @@
       const date = document.getElementById('exp-date').value;
       if (!amount || amount <= 0) return;
 
-      const md = getMonthData();
+      const md = getMonthData(ui.monthKey, true);
       md.transactions.push({ id: 'tx_' + Date.now(), category: cat, amount, note, date });
       saveStore();
       playSfx('coin');
@@ -1158,10 +1616,57 @@
       updateAllocSummary();
     });
 
+    // Start Tracking Month selector inside Jars modal
+    document.getElementById('inp-tracking-start').addEventListener('change', (evt) => {
+      const val = evt.target.value;
+      if (!val) return;
+      store.startTrackingMonth = val;
+      saveStore();
+      playSfx('click');
+      refreshAllUI();
+      renderJarsModal();
+    });
+
+    // Create New Savings Jar Form
+    document.getElementById('jar-target').addEventListener('input', () => {
+      updateNumberPreview('jar-target', 'jar-target-preview');
+    });
+
+    document.getElementById('form-new-jar').addEventListener('submit', (evt) => {
+      evt.preventDefault();
+      const name = document.getElementById('jar-name').value.trim();
+      const startMonth = document.getElementById('jar-start').value;
+      const endMonth = document.getElementById('jar-end').value;
+      const targetAmount = Number(document.getElementById('jar-target').value) || 0;
+
+      if (!name || !startMonth || !endMonth) return;
+      if (endMonth < startMonth) {
+        alert('Tháng kết thúc phải lớn hơn hoặc bằng Tháng bắt đầu!');
+        return;
+      }
+
+      ensureJarsStore();
+      store.jars.push({
+        id: 'jar_' + Date.now(),
+        name,
+        startMonth,
+        endMonth,
+        targetAmount,
+        createdAt: new Date().toISOString()
+      });
+      saveStore();
+      playSfx('coin');
+      document.getElementById('jar-name').value = '';
+      document.getElementById('jar-target').value = '';
+      updateNumberPreview('jar-target', 'jar-target-preview');
+      refreshAllUI();
+      renderJarsModal();
+    });
+
     // Submit Salary Setup Form
     document.getElementById('form-salary').addEventListener('submit', (evt) => {
       evt.preventDefault();
-      const md = getMonthData();
+      const md = getMonthData(ui.monthKey, true);
       md.salary = Number(document.getElementById('inp-salary').value) || 20000000;
       md.saveTargetPct = Number(document.getElementById('inp-save-pct').value) || 20;
       document.querySelectorAll('.alloc-input').forEach((inp) => {
@@ -1214,6 +1719,15 @@
       openReportModal();
     });
 
+    document.getElementById('btn-clear-month').addEventListener('click', () => {
+      if (!confirm(`Xóa sạch toàn bộ dữ liệu lương & giao dịch của Tháng ${formatMonthLabel(ui.monthKey)} về 0 ₫?`)) return;
+      delete store.months[ui.monthKey];
+      saveStore();
+      playSfx('close');
+      refreshAllUI();
+      openReportModal();
+    });
+
     window.addEventListener('resize', () => {
       if (!ui.selectedId) fitTown();
     });
@@ -1228,6 +1742,7 @@
   initVehicles();
   bindEvents();
   refreshAllUI();
+  startRealtimeClock();
 
   fitTown();
   ui.camX = ui.targetCamX;

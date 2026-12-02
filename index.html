@@ -36,8 +36,13 @@
         </div>
       </div>
 
-      <!-- Month Picker + Live Financial Summary Strip -->
+      <!-- Month Picker + Live Clock + Financial Summary Strip -->
       <div class="hud-stats">
+        <div class="clock-pill" id="realtime-clock" title="Thời gian thực hiện tại">
+          <span class="clock-time" id="clock-time">00:00:00</span>
+          <span class="clock-date" id="clock-date">--/--/----</span>
+        </div>
+
         <div class="month-picker-wrap">
           <button id="btn-prev-month" class="mini-arrow" title="Tháng trước">◀</button>
           <span id="current-month-label">Tháng 12/2026</span>
@@ -62,6 +67,8 @@
 
       <!-- Top Action Buttons -->
       <div class="hud-actions">
+        <button id="btn-month-summary" class="gloss-btn gloss-btn-summary hidden" title="Xem tổng kết tháng xem tiết kiệm hay bị âm bao nhiêu">🏆 Tổng kết tháng</button>
+        <button id="btn-jars" class="gloss-btn" title="Hũ tiết kiệm theo khoảng tháng &amp; Đập hũ">🏺 Hũ tiết kiệm</button>
         <button id="btn-add-expense" class="gloss-btn gloss-btn-gold">+ Ghi chi tiêu</button>
         <button id="btn-salary-setup" class="gloss-btn">⚙ Lương &amp; Mục tiêu</button>
         <button id="btn-report" class="gloss-btn">📊 Báo cáo</button>
@@ -290,6 +297,7 @@
               <input type="file" id="inp-import-json" accept=".json" style="display:none;" />
             </label>
             <button id="btn-reset-demo" class="gloss-btn gloss-btn-sm">⟲ Nạp dữ liệu mẫu</button>
+            <button id="btn-clear-month" class="gloss-btn gloss-btn-sm" title="Xóa sạch dữ liệu của tháng đang xem về 0 đ">🗑 Xóa tháng này</button>
           </div>
           <button class="gloss-btn gloss-btn-sm gloss-btn-gold" data-close="modal-report">Đóng</button>
         </div>
@@ -380,6 +388,92 @@ create policy "Users can update own town data" on public.salary_town_data for up
         <div class="modal-footer-bar">
           <span style="font-size:11px;color:#4A6885;">🔒 Dữ liệu được bảo vệ bằng Row Level Security (chỉ tài khoản bạn xem được).</span>
           <button class="gloss-btn gloss-btn-sm" data-close="modal-cloud">Đóng</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal 5: Monthly Closing Summary (Tổng kết tháng) -->
+    <div id="modal-summary" class="modal-backdrop hidden">
+      <div class="modal-window modal-wide">
+        <div class="modal-titlebar">
+          <span id="summary-modal-title">🏆 Tổng kết tháng</span>
+          <button class="modal-close" data-close="modal-summary">✕</button>
+        </div>
+        <div class="modal-content" id="summary-content">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="modal-footer-bar">
+          <span id="summary-footer-note" style="font-size:11px;color:#4A6885;"></span>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-summary-ack" class="gloss-btn gloss-btn-sm gloss-btn-gold">✔ Đã xem tổng kết</button>
+            <button class="gloss-btn gloss-btn-sm" data-close="modal-summary">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal 6: Savings Jars (Hũ Tiết Kiệm theo đợt & Đập Hũ) -->
+    <div id="modal-jars" class="modal-backdrop hidden">
+      <div class="modal-window modal-wide">
+        <div class="modal-titlebar">
+          <span>🏺 Hũ Tiết Kiệm Theo Đợt</span>
+          <button class="modal-close" data-close="modal-jars">✕</button>
+        </div>
+        <div class="modal-content">
+          <!-- Start Tracking Month Selector -->
+          <div class="jar-start-bar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label for="inp-tracking-start" style="font-size:12px;font-weight:800;color:#1F4E78;margin:0;">📅 Tháng bắt đầu tính tiết kiệm:</label>
+              <input type="month" id="inp-tracking-start" style="padding:4px 8px;border-radius:8px;border:1.5px solid #96B5D0;font-family:inherit;font-size:12px;font-weight:700;" />
+            </div>
+            <span style="font-size:11px;color:#556E87;">Các tháng trước mốc này được tính là <strong>0 ₫</strong>.</span>
+          </div>
+
+          <!-- Cumulative Savings Summary -->
+          <div class="report-grid" id="jars-total-strip">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Active Jars List -->
+          <div class="tx-list-title">🏺 Các hũ đang tích lũy</div>
+          <div id="jars-list" class="jars-grid">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Create New Jar Form -->
+          <form id="form-new-jar" class="jar-create-box">
+            <div class="tx-list-title" style="margin-bottom:8px;">✨ Tạo hũ tiết kiệm mới theo khoảng tháng</div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="jar-name">Tên hũ tiết kiệm</label>
+                <input type="text" id="jar-name" placeholder="Ví dụ: Hũ Tết 2027, Mua xe..." required />
+              </div>
+              <div class="form-group">
+                <label for="jar-target">Mục tiêu hũ (VNĐ, tùy chọn)</label>
+                <input type="number" id="jar-target" min="0" step="1" placeholder="Ví dụ: 15000000" />
+                <div id="jar-target-preview" style="font-size:11px;font-weight:700;color:#1F5280;margin-top:3px;min-height:14px;"></div>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="jar-start">Tháng bắt đầu</label>
+                <input type="month" id="jar-start" required />
+              </div>
+              <div class="form-group">
+                <label for="jar-end">Tháng kết thúc</label>
+                <input type="month" id="jar-end" required />
+              </div>
+            </div>
+            <button type="submit" class="gloss-btn gloss-btn-gold" style="width:100%;">🏺 Tạo hũ tiết kiệm</button>
+          </form>
+
+          <!-- Broken Jars History -->
+          <details id="broken-jars-section" class="cloud-setup-guide" style="margin-top:12px;">
+            <summary id="broken-jars-summary">🔨 Lịch sử các hũ đã đập (0)</summary>
+            <div id="broken-jars-list" style="margin-top:8px;"></div>
+          </details>
+        </div>
+        <div class="modal-footer-bar">
+          <span style="font-size:11px;color:#4A6885;">💡 Khi đập hũ, hũ sẽ biến mất và số tiền trong hũ được trừ khỏi tổng tiết kiệm tích lũy.</span>
+          <button class="gloss-btn gloss-btn-sm" data-close="modal-jars">Đóng</button>
         </div>
       </div>
     </div>

@@ -1014,3 +1014,186 @@ html, body {
   overflow-x: auto;
   line-height: 1.45;
 }
+
+/* =========================================================
+   REALTIME 2006 GLOSSY DIGITAL CLOCK & MONTH SUMMARY
+   ========================================================= */
+.clock-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 11px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1E344A 0%, #102133 100%);
+  border: 1.5px solid #6E95B8;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.85);
+  line-height: 1.15;
+  min-width: 96px;
+}
+
+.clock-time {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FFE66D;
+  letter-spacing: 0.6px;
+  text-shadow: 0 0 6px rgba(253, 184, 19, 0.55);
+}
+
+.clock-date {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #B7D8F5;
+}
+
+.gloss-btn-summary {
+  border-color: #C47A00;
+  background: linear-gradient(180deg, #FFF5B8 0%, #FFD447 48%, #F2A200 52%, #FDB813 100%);
+  color: #2B1D00;
+  animation: pulseSummaryBtn 2s ease-in-out infinite;
+}
+.gloss-btn-summary.hidden {
+  display: none;
+}
+
+@keyframes pulseSummaryBtn {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(253, 184, 19, 0.55), inset 0 1px 0 #FFFFFF; }
+  50% { box-shadow: 0 0 0 7px rgba(253, 184, 19, 0), inset 0 1px 0 #FFFFFF; }
+}
+
+.summary-verdict {
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.summary-verdict-win {
+  background: linear-gradient(180deg, #ECFDF3 0%, #D1FAE5 100%);
+  border: 2px solid #28A75E;
+  color: #0F4D2A;
+}
+.summary-verdict-warn {
+  background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+  border: 2px solid #D98A00;
+  color: #613C00;
+}
+.summary-verdict-loss {
+  background: linear-gradient(180deg, #FFF2F2 0%, #FEE2E2 100%);
+  border: 2px solid #E84C3D;
+  color: #821814;
+}
+.summary-verdict h3 {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+.summary-verdict p {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.summary-big-num {
+  font-size: 20px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   SAVINGS JARS (HŨ TIẾT KIỆM) STYLES
+   ========================================================= */
+.jars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.jar-card {
+  display: flex;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FFFDF4 0%, #FFF6D6 100%);
+  border: 1.5px solid #E5B94C;
+  box-shadow: 0 4px 12px rgba(120, 82, 0, 0.12), inset 0 1px 0 #FFFFFF;
+}
+
+.jar-svg-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jar-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.jar-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #2B1D00;
+  margin-bottom: 2px;
+}
+
+.jar-range {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7A5912;
+  margin-bottom: 5px;
+}
+
+.jar-amount {
+  font-size: 15px;
+  font-weight: 900;
+  color: #166534;
+  margin-bottom: 3px;
+}
+
+.jar-sub {
+  font-size: 10.5px;
+  color: #5C4B24;
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+
+.btn-smash-jar {
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #B91C1C;
+  background: linear-gradient(180deg, #FCA5A5 0%, #EF4444 48%, #DC2626 100%);
+  color: #FFFFFF;
+  font-family: var(--font-main);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(185, 28, 28, 0.25), inset 0 1px 0 rgba(255,255,255,0.45);
+}
+.btn-smash-jar:hover {
+  filter: brightness(1.06);
+}
+
+.jar-create-box {
+  background: #F4F9FD;
+  border: 1.5px solid #C2D9EC;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.jar-start-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #EDF5FC 0%, #E0EEF9 100%);
+  border: 1.5px solid #B2CBE0;
+}
