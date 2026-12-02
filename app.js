@@ -1599,6 +1599,7 @@
     document.getElementById('btn-jars').addEventListener('click', () => { playSfx('click'); openJarsModal(); });
     document.getElementById('btn-month-summary').addEventListener('click', () => { playSfx('click'); openMonthSummaryModal(); });
     document.getElementById('btn-cloud-sync').addEventListener('click', () => { playSfx('click'); openModal('modal-cloud'); });
+    document.getElementById('btn-guide').addEventListener('click', () => { playSfx('click'); openModal('modal-guide'); });
     document.getElementById('btn-close-inspector').addEventListener('click', closeInspector);
 
     const btnSound = document.getElementById('btn-sound');

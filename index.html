@@ -73,6 +73,7 @@
         <button id="btn-salary-setup" class="gloss-btn">⚙ Lương &amp; Mục tiêu</button>
         <button id="btn-report" class="gloss-btn">📊 Báo cáo</button>
         <button id="btn-cloud-sync" class="gloss-btn" title="Đồng bộ dữ liệu lên Supabase Cloud">☁ Cloud</button>
+        <button id="btn-guide" class="gloss-btn" title="Mở lại hướng dẫn sử dụng">❓ Hướng dẫn</button>
         <button id="btn-sound" class="gloss-btn" title="Bật/Tắt âm thanh Flash 2006">🔊</button>
       </div>
     </header>
@@ -474,6 +475,69 @@ create policy "Users can update own town data" on public.salary_town_data for up
         <div class="modal-footer-bar">
           <span style="font-size:11px;color:#4A6885;">💡 Khi đập hũ, hũ sẽ biến mất và số tiền trong hũ được trừ khỏi tổng tiết kiệm tích lũy.</span>
           <button class="gloss-btn gloss-btn-sm" data-close="modal-jars">Đóng</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal 7: Welcome & User Guide (Tự động bật mỗi lần tải/F5 trang) -->
+    <div id="modal-guide" class="modal-backdrop">
+      <div class="modal-window modal-wide guide-pop">
+        <div class="modal-titlebar">
+          <span>📘 Chào mừng đến Salary Safety Town — Hướng dẫn sử dụng</span>
+          <button class="modal-close" data-close="modal-guide">✕</button>
+        </div>
+        <div class="modal-content">
+          <div class="guide-hero">
+            <div class="guide-hero-icon">🛡</div>
+            <div>
+              <h3>Quản lý chi tiêu &amp; tiết kiệm theo lương kiểu Thị trấn 2006</h3>
+              <p>Mỗi tòa nhà là một hạng mục tiền của bạn. Giữ các tòa nhà an toàn để bảo vệ mục tiêu tiết kiệm cuối tháng!</p>
+            </div>
+          </div>
+
+          <div class="guide-steps-grid">
+            <div class="guide-step-card">
+              <div class="guide-step-num">1</div>
+              <div>
+                <strong>⚙ Thiết lập Lương &amp; Mục tiêu</strong>
+                <p>Bấm <b>⚙ Lương &amp; Mục tiêu</b> (hoặc click vào <b>Ngân hàng Lương</b> ở giữa bản đồ) để nhập mức lương và % muốn tiết kiệm.</p>
+              </div>
+            </div>
+
+            <div class="guide-step-card">
+              <div class="guide-step-num">2</div>
+              <div>
+                <strong>💸 Ghi chi tiêu hàng ngày</strong>
+                <p>Bấm <b>+ Ghi chi tiêu</b> để thêm khoản chi. Tòa nhà vượt hạn mức sẽ tự bật <b>đèn đỏ cảnh báo</b> trên mái.</p>
+              </div>
+            </div>
+
+            <div class="guide-step-card">
+              <div class="guide-step-num">3</div>
+              <div>
+                <strong>🏘 Di chuyển &amp; Xem chi tiết</strong>
+                <p>Kéo để di chuyển bản đồ, cuộn chuột (hoặc chụm 2 ngón trên điện thoại) để zoom. Click vào bất kỳ tòa nhà nào để xem/xóa giao dịch.</p>
+              </div>
+            </div>
+
+            <div class="guide-step-card">
+              <div class="guide-step-num">4</div>
+              <div>
+                <strong>🏺 Hũ Tiết Kiệm &amp; 🏆 Tổng kết tháng</strong>
+                <p>Mở <b>🏺 Hũ tiết kiệm</b> để chọn tháng bắt đầu, tạo hũ theo khoảng tháng và bấm <b>Đập hũ</b> khi dùng hết. Qua tháng mới sẽ có nút <b>🏆 Tổng kết tháng</b>.</p>
+              </div>
+            </div>
+
+            <div class="guide-step-card guide-step-full">
+              <div class="guide-step-num">5</div>
+              <div>
+                <strong>☁ Đồng bộ đa thiết bị (Máy tính &amp; Điện thoại)</strong>
+                <p>Bấm <b>☁ Cloud</b> để đăng ký/đăng nhập bằng Email &amp; Mật khẩu. Dữ liệu sẽ tự động sao lưu lên Cloud và không bị mất khi chuyển máy.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer-bar" style="justify-content:flex-end;">
+          <button type="button" class="gloss-btn gloss-btn-gold" data-close="modal-guide" style="padding:8px 20px;">🚀 Bắt đầu sử dụng ngay!</button>
         </div>
       </div>
     </div>
